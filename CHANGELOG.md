@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+#### **🐞 Bug Fixes**
+
+- Fixed "View on FMHY" opening the section above the correct one for sites listed directly under a main guide heading, and links to headings with punctuation or a leading digit, such as Twitter/X Tools and 4chan Tools, pointing to an anchor that does not exist. Headings repeated on a page now link to the right occurrence.
+
 ## v1.4.7 (12/06/2026)
 
 #### **🐞 Bug Fixes**
