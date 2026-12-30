@@ -33,22 +33,37 @@ SafeGuard.guideParser = (() => {
     return starredUrls;
   }
 
+  // Mirrors the VitePress slugs that fmhy.net uses for heading IDs. The site
+  // also drops decorative symbols such as ► and ▷.
+  function headingAnchor(heading) {
+    return heading
+      .replace(/<[^>]+>/g, "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'“”‘’<>,.?/]+/g, "-")
+      .replace(/[^\p{L}\p{M}\p{N}-]/gu, "")
+      .replace(/-{2,}/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .replace(/^(\d)/, "_$1")
+      .toLowerCase();
+  }
+
   function extractFmhyResourceMap(markdown, guideUrl) {
     const resourceMap = {};
+    const usedAnchors = new Set();
     let sectionUrl = guideUrl;
 
     for (const line of markdown.split("\n")) {
-      const heading = line.match(/^#{2,3}\s+(.+?)\s*$/);
+      // FMHY guides use "# ►" for main sections and "## ▷" for subsections.
+      const heading = line.match(/^#{1,3}\s+(.+?)\s*$/);
       if (heading) {
-        const anchor = heading[1]
-          .replace(/<[^>]+>/g, "")
-          .replace(/[*_`]/g, "")
-          .trim()
-          .toLowerCase()
-          .replace(/[^\p{L}\p{N}\s-]/gu, "")
-          .replace(/\s+/g, "-")
-          .replace(/-+/g, "-")
-          .replace(/^-+|-+$/g, "");
+        const baseAnchor = headingAnchor(heading[1]);
+        let anchor = baseAnchor;
+        // Repeated headings on a page are numbered: streaming, streaming-1, ...
+        for (let i = 1; anchor && usedAnchors.has(anchor); i++) {
+          anchor = `${baseAnchor}-${i}`;
+        }
+        usedAnchors.add(anchor);
         sectionUrl = anchor ? `${guideUrl}#${anchor}` : guideUrl;
       }
 
