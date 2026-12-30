@@ -195,6 +195,59 @@ test("guide resources map to their FMHY page section", () => {
   );
 });
 
+test("resources under a main heading do not map to the previous subsection", () => {
+  const extractFmhyResourceMap = functions.extractFmhyResourceMap;
+  const markdown = [
+    "# ► Discord Tools",
+    "## ▷ Server / Bot Indexes",
+    "* [Example Index](https://index.example/)",
+    "# ► Reddit Tools",
+    "* ⭐ **[Newsit](https://newsit.benwinding.com/)** - Comments Widget",
+    "## ▷ Reddit Search",
+    "* [Example Search](https://search.example/)",
+  ].join("\n");
+  const page = "https://fmhy.net/social-media-tools";
+
+  assert.deepEqual(extractFmhyResourceMap(markdown, page), {
+    "https://index.example/": `${page}#server-bot-indexes`,
+    "https://newsit.benwinding.com/": `${page}#reddit-tools`,
+    "https://search.example/": `${page}#reddit-search`,
+  });
+});
+
+test("section links use the same heading anchors as fmhy.net", () => {
+  const extractFmhyResourceMap = functions.extractFmhyResourceMap;
+  const page = "https://fmhy.net/guide";
+
+  for (const [heading, anchor] of [
+    ["# ► Twitter/X Tools", "twitter-x-tools"],
+    ["# ► 4chan Tools", "_4chan-tools"],
+    ["## ▷ Last.fm Tools", "last-fm-tools"],
+  ]) {
+    assert.deepEqual(
+      extractFmhyResourceMap(
+        `${heading}\n* [Example](https://tool.example/)`,
+        page,
+      ),
+      { "https://tool.example/": `${page}#${anchor}` },
+    );
+  }
+});
+
+test("repeated headings map to numbered fmhy.net anchors", () => {
+  const extractFmhyResourceMap = functions.extractFmhyResourceMap;
+  const page = "https://fmhy.net/non-english";
+  const markdown = ["one", "two", "three"]
+    .map((name) => `## ▷ Streaming\n* [${name}](https://${name}.example/)`)
+    .join("\n");
+
+  assert.deepEqual(extractFmhyResourceMap(markdown, page), {
+    "https://one.example/": `${page}#streaming`,
+    "https://two.example/": `${page}#streaming-1`,
+    "https://three.example/": `${page}#streaming-2`,
+  });
+});
+
 test("Markdown autolinks map to their FMHY page section", () => {
   const extractFmhyResourceMap = functions.extractFmhyResourceMap;
   const markdown = [
